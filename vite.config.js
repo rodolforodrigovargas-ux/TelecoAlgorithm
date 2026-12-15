@@ -17,11 +17,12 @@ function compileIfNeeded(name) {
     const result = spawnSync('g++', ['-std=c++17', '-O2', source, '-o', output], { encoding: 'utf8' })
     if (result.status !== 0) throw new Error(result.stderr || `No se pudo compilar ${name}`)
   }
+  if (process.platform === 'win32') spawnSync('powershell.exe', ['-NoProfile', '-Command', `Unblock-File -LiteralPath '${output.replaceAll("'", "''")}'`])
   return output
 }
 
 function cppApiPlugin() {
-  const routes = { '/api/union-find': 'union_find', '/api/antennas': 'antennas', '/api/gps': 'shortest_path' }
+  const routes = { '/api/union-find': 'union_find', '/api/antennas': 'antennas_5g', '/api/gps': 'shortest_path' }
   return {
     name: 'cpp-api-bridge',
     configureServer(server) {
