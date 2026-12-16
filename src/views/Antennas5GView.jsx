@@ -20,6 +20,10 @@ export default function Antennas5GView({ onBack }) {
     return () => clearInterval(timer)
   }, [playing, steps.length])
 
+  useEffect(() => {
+    if (steps.length > 0) setPlaying(true)
+  }, [steps])
+
   const resetSimulation = () => { setSteps([]); setOptimalRadius(null); setPlaying(false) }
   const updateRoadLength = (event) => { setRoadLength(Math.max(1, Math.min(1000, Math.trunc(Number(event.target.value) || 1)))); resetSimulation() }
   const updateHouseCount = (event) => { const count = Math.max(1, Math.min(30, Math.trunc(Number(event.target.value) || 1))); setHouseCount(count); setLocations((old) => Array.from({ length: count }, (_, index) => old[index] ?? '')); resetSimulation() }
