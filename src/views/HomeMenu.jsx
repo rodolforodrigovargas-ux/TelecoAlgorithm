@@ -1,7 +1,7 @@
 const exercises = [
   { id: 'union', number: '01', eyebrow: 'Conectividad', title: 'Redes Eléctricas y Percolación', detail: 'Union-Find', icon: '⌘', color: 'violet' },
   { id: 'antennas', number: '02', eyebrow: 'Optimización', title: 'Cobertura de Antenas 5G', detail: 'Búsqueda Binaria + Greedy', icon: '◉', color: 'teal' },
-  { id: 'gps', number: '03', eyebrow: 'Ruteo dinámico', title: 'Navegación GPS con Tráfico Dinámico', detail: 'Dijkstra / A*', icon: '⌖', color: 'orange' },
+  { id: 'gps', number: '03', eyebrow: 'Ruteo dinámico', title: 'Navegación GPS con Tráfico Dinámico', detail: 'Dijkstra', icon: '⌖', color: 'orange' },
 ]
 
 export default function HomeMenu({ onSelect }) {
