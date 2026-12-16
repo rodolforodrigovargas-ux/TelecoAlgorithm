@@ -8,77 +8,183 @@
 #include <string>
 #include <vector>
 
+using namespace std;
+
 struct Point { double x, y; };
 struct Edge { int to; double weight; };
 struct QueueItem { double priority, distance; int node; };
 struct QueueCompare { bool operator()(const QueueItem& a, const QueueItem& b) const { return a.priority > b.priority; } };
-struct Step { int current; int from; int to; double weight; bool relaxed; std::vector<int> state; std::vector<double> dist; std::string algorithm; };
-struct PathResult { std::vector<int> route; double total; int explored; std::vector<Step> steps; };
+struct Step { int current, from, to; double weight; bool relaxed; vector<int> state; vector<double> dist; string algorithm; };
+struct PathResult { vector<int> route; double total; int explored; vector<Step> steps; };
 
-static const double INF = std::numeric_limits<double>::infinity();
-static std::string num(double value) { if (!std::isfinite(value)) return "null"; std::ostringstream out; out << std::fixed << std::setprecision(2) << value; return out.str(); }
-static std::string ints(const std::vector<int>& values) { std::ostringstream out; out << "["; for (size_t i = 0; i < values.size(); ++i) out << (i ? "," : "") << values[i]; out << "]"; return out.str(); }
-static std::string distances(const std::vector<double>& values) { std::ostringstream out; out << "["; for (size_t i = 0; i < values.size(); ++i) out << (i ? "," : "") << num(values[i]); out << "]"; return out.str(); }
+const double INF = numeric_limits<double>::infinity();
 
-static double heuristic(int node, int target, const std::vector<Point>& points, double scale) {
-    return std::hypot(points[node].x - points[target].x, points[node].y - points[target].y) * scale;
+string number(double value) {
+    if (!isfinite(value)) return "null";
+    ostringstream output;
+    output << fixed << setprecision(2) << value;
+    return output.str();
 }
 
-static PathResult searchPath(const std::string& algorithm, int source, int target, const std::vector<Point>& points, const std::vector<std::vector<Edge>>& graph, double heuristicScale) {
-    const int n = static_cast<int>(points.size());
-    std::vector<double> dist(n, INF); std::vector<int> previous(n, -1), state(n, 0);
-    std::priority_queue<QueueItem, std::vector<QueueItem>, QueueCompare> queue;
-    dist[source] = 0; state[source] = 1; queue.push({0, 0, source});
-    std::vector<Step> steps; int explored = 0;
+string integerArray(const vector<int>& values) {
+    ostringstream output;
+    output << "[";
+    for (size_t index = 0; index < values.size(); ++index) {
+        if (index > 0) output << ",";
+        output << values[index];
+    }
+    output << "]";
+    return output.str();
+}
+
+string distanceArray(const vector<double>& values) {
+    ostringstream output;
+    output << "[";
+    for (size_t index = 0; index < values.size(); ++index) {
+        if (index > 0) output << ",";
+        output << number(values[index]);
+    }
+    output << "]";
+    return output.str();
+}
+
+double heuristic(int node, int target, const vector<Point>& points, double scale) {
+    return hypot(points[node].x - points[target].x, points[node].y - points[target].y) * scale;
+}
+
+PathResult searchPath(const string& algorithm, int source, int target, const vector<Point>& points, const vector<vector<Edge>>& graph, double heuristicScale) {
+    const int nodeCount = points.size();
+    vector<double> distance(nodeCount, INF);
+    vector<int> previous(nodeCount, -1);
+    vector<int> state(nodeCount, 0);
+    priority_queue<QueueItem, vector<QueueItem>, QueueCompare> queue;
+
+    distance[source] = 0;
+    state[source] = 1;
+    queue.push({0, 0, source});
+
+    vector<Step> steps;
+    int explored = 0;
+
     while (!queue.empty()) {
-        QueueItem item = queue.top(); queue.pop();
-        if (item.distance > dist[item.node] + 1e-9 || state[item.node] == 2) continue;
-        const int u = item.node; state[u] = 2; ++explored;
-        if (u == target) { steps.push_back({u, -1, -1, 0, false, state, dist, algorithm}); break; }
-        for (const Edge& edge : graph[u]) {
-            const double candidate = dist[u] + edge.weight;
-            const bool relaxed = candidate + 1e-9 < dist[edge.to];
-            if (relaxed) { dist[edge.to] = candidate; previous[edge.to] = u; state[edge.to] = 1; queue.push({candidate + (algorithm == "astar" ? heuristic(edge.to, target, points, heuristicScale) : 0), candidate, edge.to}); }
-            steps.push_back({u, u, edge.to, edge.weight, relaxed, state, dist, algorithm});
+        QueueItem item = queue.top();
+        queue.pop();
+
+        if (item.distance > distance[item.node] + 1e-9 || state[item.node] == 2) continue;
+
+        const int current = item.node;
+        state[current] = 2;
+        ++explored;
+
+        if (current == target) {
+            steps.push_back({current, -1, -1, 0, false, state, distance, algorithm});
+            break;
+        }
+
+        for (const Edge& edge : graph[current]) {
+            const double candidate = distance[current] + edge.weight;
+            const bool relaxed = candidate + 1e-9 < distance[edge.to];
+
+            if (relaxed) {
+                distance[edge.to] = candidate;
+                previous[edge.to] = current;
+                state[edge.to] = 1;
+
+                const double estimate = algorithm == "astar"
+                    ? heuristic(edge.to, target, points, heuristicScale)
+                    : 0;
+                queue.push({candidate + estimate, candidate, edge.to});
+            }
+
+            steps.push_back({current, current, edge.to, edge.weight, relaxed, state, distance, algorithm});
         }
     }
-    std::vector<int> route;
-    if (std::isfinite(dist[target])) for (int node = target; node != -1; node = previous[node]) route.push_back(node);
-    std::reverse(route.begin(), route.end());
-    return {route, dist[target], explored, steps};
+
+    vector<int> route;
+    if (isfinite(distance[target])) {
+        for (int node = target; node != -1; node = previous[node]) route.push_back(node);
+    }
+    reverse(route.begin(), route.end());
+    return {route, distance[target], explored, steps};
 }
 
-static void printStep(const Step& step) {
-    std::cout << "{\"algorithm\":\"" << step.algorithm << "\",\"current\":" << step.current << ",\"edge\":{";
-    if (step.from >= 0) std::cout << "\"from\":" << step.from << ",\"to\":" << step.to << ",\"weight\":" << num(step.weight);
-    std::cout << "},\"relaxed\":" << (step.relaxed ? "true" : "false") << ",\"condition\":\"dist[u] + peso < dist[v]\",\"state\":" << ints(step.state) << ",\"distances\":" << distances(step.dist) << "}";
+void printStep(const Step& step) {
+    cout << "{\"algorithm\":\"" << step.algorithm
+         << "\",\"current\":" << step.current << ",\"edge\":{";
+
+    if (step.from >= 0) {
+        cout << "\"from\":" << step.from
+             << ",\"to\":" << step.to
+             << ",\"weight\":" << number(step.weight);
+    }
+
+    cout << "},\"relaxed\":" << (step.relaxed ? "true" : "false")
+         << ",\"condition\":\"dist[u] + peso < dist[v]\""
+         << ",\"state\":" << integerArray(step.state)
+         << ",\"distances\":" << distanceArray(step.dist) << "}";
 }
 
-static void printPath(const PathResult& result) {
-    std::cout << "{\"route\":" << ints(result.route) << ",\"totalTime\":" << num(result.total) << ",\"explored\":" << result.explored << ",\"steps\":[";
-    for (size_t i = 0; i < result.steps.size(); ++i) { if (i) std::cout << ","; printStep(result.steps[i]); }
-    std::cout << "]}";
+void printPath(const PathResult& result) {
+    cout << "{\"route\":" << integerArray(result.route)
+         << ",\"totalTime\":" << number(result.total)
+         << ",\"explored\":" << result.explored << ",\"steps\":[";
+
+    for (size_t index = 0; index < result.steps.size(); ++index) {
+        if (index > 0) cout << ",";
+        printStep(result.steps[index]);
+    }
+
+    cout << "]}";
 }
 
 int main() {
-    std::string mode; int source = 0, target = 0, n = 0, m = 0;
-    if (!(std::cin >> mode >> source >> target >> n >> m) || n < 1) return 1;
-    std::vector<Point> points(n); for (Point& point : points) std::cin >> point.x >> point.y;
-    std::vector<std::vector<Edge>> graph(n); double heuristicScale = INF;
-    for (int i = 0; i < m; ++i) { int from, to; double weight; std::cin >> from >> to >> weight; graph[from].push_back({to, weight}); graph[to].push_back({from, weight}); const double geometric = std::hypot(points[from].x - points[to].x, points[from].y - points[to].y); if (geometric > 0) heuristicScale = std::min(heuristicScale, weight / geometric); }
-    if (!std::isfinite(heuristicScale)) heuristicScale = 0;
+    string mode;
+    int source = 0, target = 0, nodeCount = 0, edgeCount = 0;
+    if (!(cin >> mode >> source >> target >> nodeCount >> edgeCount) || nodeCount < 1) return 1;
+
+    vector<Point> points(nodeCount);
+    for (Point& point : points) cin >> point.x >> point.y;
+
+    vector<vector<Edge>> graph(nodeCount);
+    double heuristicScale = INF;
+
+    for (int index = 0; index < edgeCount; ++index) {
+        int from = 0, to = 0;
+        double weight = 0;
+        cin >> from >> to >> weight;
+        graph[from].push_back({to, weight});
+        graph[to].push_back({from, weight});
+
+        const double geometricDistance = hypot(points[from].x - points[to].x, points[from].y - points[to].y);
+        if (geometricDistance > 0) heuristicScale = min(heuristicScale, weight / geometricDistance);
+    }
+
+    if (!isfinite(heuristicScale)) heuristicScale = 0;
+
     PathResult dijkstra = searchPath("dijkstra", source, target, points, graph, heuristicScale);
     PathResult astar = searchPath("astar", source, target, points, graph, heuristicScale);
     const PathResult& selected = mode == "astar" ? astar : dijkstra;
-    std::cout << "{\"mode\":\"" << mode << "\",\"route\":" << ints(selected.route) << ",\"totalTime\":" << num(selected.total) << ",\"explored\":" << selected.explored << ",\"dijkstraExplored\":" << dijkstra.explored << ",\"astarExplored\":" << astar.explored << ",\"dijkstra\":";
-    printPath(dijkstra); std::cout << ",\"astar\":"; printPath(astar); std::cout << ",\"steps\":[";
+
+    cout << "{\"mode\":\"" << mode
+         << "\",\"route\":" << integerArray(selected.route)
+         << ",\"totalTime\":" << number(selected.total)
+         << ",\"explored\":" << selected.explored
+         << ",\"dijkstraExplored\":" << dijkstra.explored
+         << ",\"astarExplored\":" << astar.explored
+         << ",\"dijkstra\":";
+    printPath(dijkstra);
+    cout << ",\"astar\":";
+    printPath(astar);
+    cout << ",\"steps\":[";
+
     if (mode == "compare") {
-        bool first = true;
-        for (const Step& item : dijkstra.steps) { if (!first) std::cout << ","; first = false; printStep(item); }
-        for (const Step& item : astar.steps) { if (!first) std::cout << ","; first = false; printStep(item); }
+        bool firstStep = true;
+        for (const Step& step : dijkstra.steps) { if (!firstStep) cout << ","; firstStep = false; printStep(step); }
+        for (const Step& step : astar.steps) { if (!firstStep) cout << ","; firstStep = false; printStep(step); }
     } else {
-        const std::vector<Step>* steps = mode == "astar" ? &astar.steps : &dijkstra.steps;
-        for (size_t i = 0; i < steps->size(); ++i) { if (i) std::cout << ","; printStep((*steps)[i]); }
+        const vector<Step>& steps = mode == "astar" ? astar.steps : dijkstra.steps;
+        for (size_t index = 0; index < steps.size(); ++index) { if (index > 0) cout << ","; printStep(steps[index]); }
     }
-    std::cout << "]}";
+
+    cout << "]}";
 }
